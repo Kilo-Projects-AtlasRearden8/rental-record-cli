@@ -47,8 +47,13 @@ class Store:
     def load(self):
         if not os.path.exists(self.path):
             return
-        with open(self.path, "r", encoding="utf-8") as handle:
-            data = json.load(handle)
+        try:
+            with open(self.path, "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+        except (json.JSONDecodeError, OSError):
+            self.entries = []
+            self._next_id = 1
+            return
         if isinstance(data, dict):
             data = data.get("entries", [])
         self.entries = list(data)
@@ -90,6 +95,8 @@ class Store:
             entry["date_requested"] = parse_date(entry.get("date_requested"))
             if entry.get("date_resolved"):
                 entry["date_resolved"] = parse_date(entry["date_resolved"])
+                if entry["date_resolved"] < entry["date_requested"]:
+                    raise ValidationError("date_resolved cannot be before date_requested")
         elif kind in ("payment", "deposit"):
             entry["amount"] = parse_amount(entry.get("amount"))
             entry["date"] = parse_date(entry.get("date"))

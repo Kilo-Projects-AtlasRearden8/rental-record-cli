@@ -20,6 +20,8 @@ def build_parser():
 
     parser = argparse.ArgumentParser(prog="rental-cli",
                                      description="Log landlord messages, repair requests, payments, and deposit details locally.")
+    parser.add_argument("--data-dir", default=default_data_dir(),
+                        help="directory for local JSON storage (default: data)")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("add-message", parents=[parent], help="log a landlord message")

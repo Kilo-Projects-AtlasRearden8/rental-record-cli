@@ -72,6 +72,22 @@ class StoreValidationTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.store.add_entry("repair", {"description": "d", "status": "broken"})
 
+    def test_repair_resolved_before_requested_rejected(self):
+        with self.assertRaises(ValidationError):
+            self.store.add_entry("repair", {
+                "description": "Fix latch",
+                "date_requested": "2026-10-10",
+                "date_resolved": "2026-10-01",
+            })
+
+    def test_repair_resolved_after_requested_ok(self):
+        entry = self.store.add_entry("repair", {
+            "description": "Fix latch",
+            "date_requested": "2026-10-01",
+            "date_resolved": "2026-10-10",
+        })
+        self.assertEqual(entry["date_resolved"], "2026-10-10")
+
     def test_unknown_type_rejected(self):
         with self.assertRaises(ValidationError):
             self.store.add_entry("complaint", {"text": "t"})
@@ -81,6 +97,12 @@ class StoreValidationTests(unittest.TestCase):
         store2 = Store(self.path)
         entry = store2.add_entry("message", {"landlord": "L", "text": "t2"})
         self.assertEqual(entry["id"], 2)
+
+    def test_corrupt_json_loads_empty(self):
+        with open(self.path, "w", encoding="utf-8") as handle:
+            handle.write("{not valid json")
+        store2 = Store(self.path)
+        self.assertEqual(store2.entries, [])
 
     def test_list_by_type(self):
         self.store.add_entry("message", {"landlord": "L", "text": "t"})
@@ -95,8 +117,8 @@ class StoreValidationTests(unittest.TestCase):
         with open(out, "r", encoding="utf-8") as handle:
             content = handle.read()
         self.assertIn("id,type", content)
-        self.assertIn("Ms. Landlord" if False else "L", content)
-        self.assertIn("Ceiling" if False else "t", content)
+        self.assertIn("L", content)
+        self.assertIn("t", content)
 
 
 if __name__ == "__main__":
